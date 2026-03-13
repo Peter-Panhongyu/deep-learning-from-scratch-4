@@ -3,12 +3,30 @@ from collections import deque
 import random
 import matplotlib.pyplot as plt
 import numpy as np
-import gym
+import gymnasium as gym
 from dezero import Model
 from dezero import optimizers
 import dezero.functions as F
 import dezero.layers as L
 
+def save_npz(qnet, path="model.npz"):
+    np.savez_compressed(path,
+                        l1_W=qnet.l1.W.data,
+                        l1_b=qnet.l1.b.data,
+                        l2_W=qnet.l2.W.data,
+                        l2_b=qnet.l2.b.data,
+                        l3_W=qnet.l3.W.data,
+                        l3_b=qnet.l3.b.data)
+
+def load_npz(qnet, path="model.npz"):
+    data = np.load(path)
+    qnet.l1.W.data = data['l1_W']
+    qnet.l1.b.data = data['l1_b']
+    qnet.l2.W.data = data['l2_W']
+    qnet.l2.b.data = data['l2_b']
+    qnet.l3.W.data = data['l3_W']
+    qnet.l3.b.data = data['l3_b']
+    data.close()
 
 class ReplayBuffer:
     def __init__(self, buffer_size, batch_size):
@@ -93,50 +111,59 @@ class DQNAgent:
     def sync_qnet(self):
         self.qnet_target = copy.deepcopy(self.qnet)
 
-episodes = 300
-sync_interval = 20
-env = gym.make('CartPole-v0')
-agent = DQNAgent()
-reward_history = []
+if __name__ == "__main__":
+    episodes = 5000
+    sync_interval = 20
+    env = gym.make('CartPole-v0', render_mode='human')
+    agent = DQNAgent()
+    # load_npz(agent.qnet, 'qnet200.npz')
+    # load_npz(agent.qnet_target, 'qnet200.npz')
+    reward_history = []
 
-for episode in range(episodes):
-    state = env.reset()
+    for episode in range(episodes):
+        state, info = env.reset()
+        done = False
+        total_reward = 0
+
+        while not done:
+            action = agent.get_action(state)
+            next_state, reward, done, truncated, info = env.step(action)
+
+            agent.update(state, action, reward, next_state, done)
+            state = next_state
+            total_reward += reward
+            # if total_reward>5000:
+            #     break
+
+        if episode % sync_interval == 0:
+            agent.sync_qnet()
+
+        reward_history.append(total_reward)
+        if episode % 10 == 0:
+            # print("episode :{}, total reward : {}".format(episode, total_reward))
+            print("episode :{}, total reward mean : {}".format(episode, np.mean(reward_history[-10:])))
+        if np.mean(reward_history[-50:]) > 500:
+            break
+
+    # ===Save Qnet ===
+    save_npz(agent.qnet_target, 'qnet200.npz')
+
+    # === Plot ===
+    plt.xlabel('Episode')
+    plt.ylabel('Total Reward')
+    plt.plot(range(len(reward_history)), reward_history)
+    plt.show()
+
+    # === Play CartPole ===
+    agent.epsilon = 0  # greedy policy
+    state, info = env.reset()
     done = False
     total_reward = 0
 
     while not done:
         action = agent.get_action(state)
-        next_state, reward, done, info = env.step(action)
-
-        agent.update(state, action, reward, next_state, done)
+        next_state, reward, done, truncated, info = env.step(action)
         state = next_state
         total_reward += reward
-
-    if episode % sync_interval == 0:
-        agent.sync_qnet()
-
-    reward_history.append(total_reward)
-    if episode % 10 == 0:
-        print("episode :{}, total reward : {}".format(episode, total_reward))
-
-
-# === Plot ===
-plt.xlabel('Episode')
-plt.ylabel('Total Reward')
-plt.plot(range(len(reward_history)), reward_history)
-plt.show()
-
-
-# === Play CartPole ===
-agent.epsilon = 0  # greedy policy
-state = env.reset()
-done = False
-total_reward = 0
-
-while not done:
-    action = agent.get_action(state)
-    next_state, reward, done, info = env.step(action)
-    state = next_state
-    total_reward += reward
-    env.render()
-print('Total Reward:', total_reward)
+        env.render()
+    print('Total Reward:', total_reward)

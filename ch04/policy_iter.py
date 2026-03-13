@@ -15,6 +15,14 @@ def argmax(d):
             max_key = key
     return max_key
 
+def argmin(d):
+    """d (dict)"""
+    min_value = min(d.values())
+    min_key = -1
+    for key, value in d.items():
+        if value == min_value:
+            min_key = key
+    return min_key
 
 def greedy_policy(V, env, gamma):
     pi = {}
@@ -29,8 +37,10 @@ def greedy_policy(V, env, gamma):
             action_values[action] = value
 
         max_action = argmax(action_values)
+        min_action = argmin(action_values)
         action_probs = {0: 0, 1: 0, 2: 0, 3: 0}
-        action_probs[max_action] = 1.0
+        action_probs[max_action] = 1
+        action_probs[min_action] = 0
         pi[state] = action_probs
     return pi
 

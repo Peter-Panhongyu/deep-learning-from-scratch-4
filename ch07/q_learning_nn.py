@@ -24,14 +24,14 @@ class QNet(Model):
         self.l2 = L.Linear(4)  # action_size
 
     def forward(self, x):
-        x = F.relu(self.l1(x))
+        x = F.sigmoid(self.l1(x))
         x = self.l2(x)
         return x
 
 
 class QLearningAgent:
     def __init__(self):
-        self.gamma = 0.9
+        self.gamma = 0.90
         self.lr = 0.01
         self.epsilon = 0.1
         self.action_size = 4
@@ -70,10 +70,11 @@ class QLearningAgent:
 env = GridWorld()
 agent = QLearningAgent()
 
-episodes = 1000
+episodes = 10000
 loss_history = []
 
-for episode in range(episodes):
+#for episode in range(episodes):
+while (True):
     state = env.reset()
     state = one_hot(state)
     total_loss, cnt = 0, 0
@@ -91,6 +92,8 @@ for episode in range(episodes):
 
     average_loss = total_loss / cnt
     loss_history.append(average_loss)
+    if(np.mean(loss_history[-100:]) < 0.001):
+        break;
 
 
 plt.xlabel('episode')
@@ -103,5 +106,6 @@ Q = {}
 for state in env.states():
     for action in env.action_space:
         q = agent.qnet(one_hot(state))[:, action]
-        Q[state, action] = float(q.data)
+        #Q[state, action] = float(q.data)
+        Q[state, action] = float(q.data.item())
 env.render_q(Q)

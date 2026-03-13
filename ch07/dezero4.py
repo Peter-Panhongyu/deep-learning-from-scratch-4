@@ -25,6 +25,24 @@ class TwoLayerNet(Model):
         return y
 
 model = TwoLayerNet(10, 1)
+'''
+#增加隐藏层的层级意义不大，增加隐藏层的神经元数量反而可能会降低拟合效果
+class TwoLayerNet(Model):
+    def __init__(self, hidden_size1, hidden_size2,out_size):
+        super().__init__()
+        self.l1 = L.Linear(hidden_size1)
+        self.l2 = L.Linear(hidden_size2)
+        self.l3 = L.Linear(out_size)
+
+    def forward(self, x):
+        y = F.sigmoid(self.l1(x))
+        y=F.sigmoid(self.l2(y))
+        y = self.l3(y)
+        return y
+
+model = TwoLayerNet(10,10,1)
+
+'''
 optimizer = optimizers.SGD(lr)
 optimizer.setup(model)
 
@@ -38,7 +56,8 @@ for i in range(iters):
     optimizer.update()
     if i % 1000 == 0:
         print(loss.data)
-
+for p in model.params():
+    print(p)
 # Plot
 plt.scatter(x, y, s=10)
 plt.xlabel('x')

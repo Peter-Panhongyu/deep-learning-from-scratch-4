@@ -14,3 +14,10 @@ a = np.array([[1, 2], [3, 4]])
 b = np.array([[5, 6], [7, 8]])
 c = F.matmul(a, b)
 print(c)
+
+#backwardpropagation
+x_np=np.array(10.0)
+x=Variable(x_np)
+y = 5 * x ** 2
+y.backward()
+print(x.grad)
